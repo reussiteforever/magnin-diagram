@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagramme de Magnin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        input, textarea {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .print-button {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .print-button:hover {
+            box-shadow: 0 10px 20px rgba(72, 187, 120, 0.3);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin: 30px 0;
+        }
+
+        canvas {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+
+        .result-value {
+            font-size: 1.1em;
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .zone-eutocie {
+            color: #48bb78;
+            border-left: 4px solid #48bb78;
+        }
+
+        .zone-incertitude {
+            color: #ed8936;
+            border-left: 4px solid #ed8936;
+        }
+
+        .zone-dystocie {
+            color: #f56565;
+            border-left: 4px solid #f56565;
+        }
+
+        .comment-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .comment-section.show {
+            display: block;
+        }
+
+        .comment-group {
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .info-box h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        /* Styles d'impression */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                padding: 20px;
+                max-width: 100%;
+            }
+
+            .button-group {
+                display: none;
+            }
+
+            .info-box {
+                page-break-inside: avoid;
+            }
+
+            .chart-container {
+                page-break-inside: avoid;
+                height: 400px;
+            }
+
+            .result-section, .comment-section {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Diagramme de Magnin</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="patientName">👤 Nom du/de la patient(e)</label>
+                <input type="text" id="patientName" placeholder="Entrer le nom">
+            </div>
+            
+            <div class="input-group">
+                <label for="prp">📏 PRP (mm)</label>
+                <input type="number" id="prp" step="0.1" placeholder="Entrer PRP">
+            </div>
+            
+            <div class="input-group">
+                <label for="tm">📏 TM (mm)</label>
+                <input type="number" id="tm" step="0.1" placeholder="Entrer TM">
+            </div>
+            
+            <div class="input-group">
+                <label for="bip">📏 BIP (mm)</label>
+                <input type="number" id="bip" step="0.01" placeholder="Entrer BIP">
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="calculateAndDraw()">🔍 Analyser</button>
+            <button class="print-button" onclick="printReport()">🖨️ Imprimer</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="magninChart"></canvas>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #48bb78;"></div>
+                <span>Zone d'eutocie</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #ffd700;"></div>
+                <span>Zone d'incertitude</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #f56565;"></div>
+                <span>Zone de dystocie</span>
+            </div>
+        </div>
+
+        <div id="results" class="result-section">
+            <div class="result-title">📋 Résultats de l'analyse</div>
+            <div class="result-value" id="patientInfo"></div>
+            <div class="result-value" id="imValue"></div>
+            <div class="result-value" id="bipValue"></div>
+            <div class="result-value" id="zoneResult"></div>
+            <div class="result-value" id="autoConclusion"></div>
+        </div>
+
+        <div id="commentSection" class="comment-section">
+            <div class="comment-group">
+                <label for="conclusionMedecin">💬 Conclusion du médecin</label>
+                <textarea id="conclusionMedecin" placeholder="Entrer votre conclusion médicale..."></textarea>
+            </div>
+            
+            <div class="comment-group">
+                <label for="cat">🏥 Conduite à tenir (CAT)</label>
+                <textarea id="cat" placeholder="Entrer la conduite à tenir..."></textarea>
+            </div>
+
+            <div id="printDate" style="text-align: center; color: #718096; font-size: 0.9em; margin-top: 15px;"></div>
+        </div>
+
+        <div class="info-box">
+            <h3>ℹ️ À propos du Diagramme de Magnin</h3>
+            <p>
+                Le diagramme de Magnin est un outil d'évaluation obstétricale permettant de prédire 
+                les possibilités d'accouchement par voie basse en fonction du diamètre bipariétal (BIP) 
+                et de l'indice de Magnin (IM = PRP + TM). Il identifie trois zones pronostiques pour 
+                guider la décision clinique.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('magninChart');
+        const ctx = canvas.getContext('2d');
+        let pointData = null;
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+            drawDiagram();
+            if (pointData) {
+                plotPoint(pointData.bip, pointData.im);
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawDiagram() {
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 60;
+            
+            // Nouvelles limites des axes
+            const bipMin = 80;
+            const bipMax = 110;
+            const imMin = 200;
+            const imMax = 250;
+            
+            const xScale = (width - 2 * padding) / (bipMax - bipMin);
+            const yScale = (height - 2 * padding) / (imMax - imMin);
+            
+            // Fonction pour convertir les coordonnées du graphe en coordonnées canvas
+            function toCanvas(bip, im) {
+                return {
+                    x: padding + (bip - bipMin) * xScale,
+                    // y: height - padding - (im - imMin) * yScale
+                    y: height - padding - (im - imMin) * yScale
+                };
+            }
+            
+            // Fonction pour calculer y à partir de x pour une droite
+            function calcY(x, slope, intercept) {
+                return slope * x + intercept;
+            }
+            
+            // Effacer le canvas
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, width, height);
+            
+            // Équations des droites
+            // Droite supérieure: y = 1.15x + 116.5
+            // Droite inférieure: y = 1.17x + 108.85
+            
+            // Trouver le point où la droite partant de x=90 coupe y = 1.17x + 108.85
+            const x_start = 90;
+            const y_at_90_lower = calcY(90, 1.17, 108.85);
+            
+            // Créer le chemin pour la zone d'incertitude (jaune)
+            ctx.beginPath();
+            
+            // Points pour la droite supérieure (y = 1.15x + 116.5)
+            const upperLine = [];
+            for (let x = bipMin; x <= bipMax; x += 0.5) {
+                const y = calcY(x, 1.15, 116.5);
+                if (y >= imMin && y <= imMax) {
+                    upperLine.push(toCanvas(x, y));
+                }
+            }
+            
+            // Points pour la droite inférieure (y = 1.17x + 108.85)
+            const lowerLine = [];
+            for (let x = bipMin; x <= bipMax; x += 0.5) {
+                const y = calcY(x, 1.17, 108.85);
+                if (y >= imMin && y <= imMax) {
+                    lowerLine.push(toCanvas(x, y));
+                }
+            }
+            
+            // Point de départ à x=90 sur la droite inférieure
+            const startPoint = toCanvas(x_start, y_at_90_lower);
+            
+            // Tracer le polygone de la zone d'incertitude
+            if (upperLine.length > 0 && lowerLine.length > 0) {
+                ctx.moveTo(startPoint.x, startPoint.y);
+                
+                // Aller vers la gauche sur la droite inférieure
+                for (let i = lowerLine.length - 1; i >= 0; i--) {
+                    const pt = lowerLine[i];
+                    const xVal = bipMin + (pt.x - padding) / xScale;
+                    if (xVal <= x_start) {
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                }
+                
+                // Connecter à la droite supérieure
+                if (lowerLine.length > 0) {
+                    const leftmostLower = lowerLine[0];
+                    const xLeftmost = bipMin + (leftmostLower.x - padding) / xScale;
+                    const yLeftmostUpper = calcY(xLeftmost, 1.15, 116.5);
+                    const leftmostUpper = toCanvas(xLeftmost, yLeftmostUpper);
+                    ctx.lineTo(leftmostUpper.x, leftmostUpper.y);
+                }
+                
+                // Suivre la droite supérieure vers la droite
+                for (let i = 0; i < upperLine.length; i++) {
+                    ctx.lineTo(upperLine[i].x, upperLine[i].y);
+                }
+                
+                // Connecter au point de départ à x=90
+                const y_at_90_upper = calcY(x_start, 1.15, 116.5);
+                const endPointUpper = toCanvas(x_start, y_at_90_upper);
+                ctx.lineTo(endPointUpper.x, endPointUpper.y);
+                ctx.lineTo(startPoint.x, startPoint.y);
+                
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.4)';
+                ctx.fill();
+            }
+            
+            // Tracer les droites délimitant les zones
+            ctx.strokeStyle = '#2d3748';
+            ctx.lineWidth = 2;
+            
+            // Droite supérieure (y = 1.15x + 116.5)
+            ctx.beginPath();
+            if (upperLine.length > 0) {
+                ctx.moveTo(upperLine[0].x, upperLine[0].y);
+                for (let i = 1; i < upperLine.length; i++) {
+                    ctx.lineTo(upperLine[i].x, upperLine[i].y);
+                }
+            }
+            ctx.stroke();
+            
+            // Droite inférieure (y = 1.17x + 108.85)
+            ctx.beginPath();
+            if (lowerLine.length > 0) {
+                ctx.moveTo(lowerLine[0].x, lowerLine[0].y);
+                for (let i = 1; i < lowerLine.length; i++) {
+                    ctx.lineTo(lowerLine[i].x, lowerLine[i].y);
+                }
+            }
+            ctx.stroke();
+            
+            // Droite verticale depuis x=90
+            ctx.beginPath();
+            ctx.moveTo(startPoint.x, startPoint.y);
+            const y_at_90_upper = calcY(x_start, 1.15, 116.5);
+            const verticalEndPoint = toCanvas(x_start, y_at_90_upper);
+            ctx.lineTo(verticalEndPoint.x, verticalEndPoint.y);
+            ctx.stroke();
+            
+            // Dessiner les axes
+            ctx.strokeStyle = '#2d3748';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding);
+            ctx.lineTo(width - padding, height - padding);
+            ctx.stroke();
+            
+            // Labels des axes
+            ctx.fillStyle = '#2d3748';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('BIP (mm)', width / 2, height - 20);
+            
+            ctx.save();
+            ctx.translate(20, height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('IM = PRP + TM (mm)', 0, 0);
+            ctx.restore();
+            
+            // Graduations et valeurs
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            
+            // Graduations X (BIP): 80, 85, 90, 95, 100, 105, 110
+            const bipValues = [80, 85, 90, 95, 100, 105, 110];
+            for (let bip of bipValues) {
+                const x = padding + (bip - bipMin) * xScale;
+                ctx.beginPath();
+                ctx.moveTo(x, height - padding);
+                ctx.lineTo(x, height - padding + 5);
+                ctx.stroke();
+                ctx.fillText(bip, x, height - padding + 20);
+            }
+            
+            // Graduations Y (IM): 200, 210, 220, 230, 240, 250
+            ctx.textAlign = 'right';
+            const imValues = [200, 210, 220, 230, 240, 250];
+            for (let im of imValues) {
+                const y = height - padding - (im - imMin) * yScale;
+                ctx.beginPath();
+                ctx.moveTo(padding - 5, y);
+                ctx.lineTo(padding, y);
+                ctx.stroke();
+                ctx.fillText(im, padding - 10, y + 5);
+            }
+            
+            // Labels des zones
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            
+            ctx.fillStyle = '#f56565';
+            ctx.fillText('Zone de dystocie', width / 2, height - padding - 20);
+            
+            ctx.fillStyle = '#ed8936';
+            ctx.save();
+            ctx.translate(width / 2 + 20, height / 2);
+            ctx.rotate(-0.4);
+            ctx.fillText("Zone d'incertitude", 0, 0);
+            ctx.restore();
+            
+            ctx.fillStyle = '#48bb78';
+            ctx.fillText("Zone d'eutocie", width / 2, padding + 40);
+        }
+
+        function plotPoint(bip, im) {
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 60;
+            
+            const bipMin = 80;
+            const bipMax = 110;
+            const imMin = 200;
+            const imMax = 250;
+            
+            const xScale = (width - 2 * padding) / (bipMax - bipMin);
+            const yScale = (height - 2 * padding) / (imMax - imMin);
+            
+            const x = padding + (bip - bipMin) * xScale;
+            const y = height - padding - (im - imMin) * yScale;
+            
+            // Dessiner le point
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, 2 * Math.PI);
+            ctx.fillStyle = '#764ba2';
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Ajouter une animation
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, 2 * Math.PI);
+            ctx.strokeStyle = 'rgba(118, 75, 162, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function determineZone(bip, im) {
+            // Droite supérieure: y = 1.15x + 116.5
+            // Droite inférieure: y = 1.17x + 108.85
+            
+            const upperBoundary = 1.15 * bip + 116.5;
+            const lowerBoundary = 1.17 * bip + 108.85;
+            
+            // Si x >= 90, on utilise les droites normalement
+            // Si x < 90, la zone d'incertitude n'existe que jusqu'à x=90
+            
+            if (bip >= 90) {
+                // On est dans la zone verticale à droite de x=90
+                // Il n'y a plus de zone d'incertitude ici
+                if (im >= upperBoundary) {
+                    return { zone: 'eutocie', class: 'zone-eutocie' };
+                } else {
+                    return { zone: 'dystocie', class: 'zone-dystocie' };
+                }
+            } else {
+                // À gauche de x=90
+                if (im >= upperBoundary) {
+                    return { zone: 'eutocie', class: 'zone-eutocie' };
+                } else if (im >= lowerBoundary) {
+                    return { zone: 'incertitude', class: 'zone-incertitude' };
+                } else {
+                    return { zone: 'dystocie', class: 'zone-dystocie' };
+                }
+            }
+        }
+
+        function calculateAndDraw() {
+            const patientName = document.getElementById('patientName').value;
+            const prp = parseFloat(document.getElementById('prp').value);
+            const tm = parseFloat(document.getElementById('tm').value);
+            const bip = parseFloat(document.getElementById('bip').value);
+            
+            if (isNaN(prp) || isNaN(tm) || isNaN(bip)) {
+                alert('Veuillez remplir tous les champs numériques');
+                return;
+            }
+            
+            const im = prp + tm;
+            
+            // Sauvegarder les données du point
+            pointData = { bip, im };
+            
+            // Redessiner le diagramme avec le point
+            drawDiagram();
+            plotPoint(bip, im);
+            
+            // Déterminer la zone
+            const zoneInfo = determineZone(bip, im);
+            
+            // Afficher les résultats
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.classList.add('show');
+            
+            document.getElementById('patientInfo').innerHTML = 
+                `<strong>Patient(e):</strong> ${patientName || 'Non spécifié'}`;
+            
+            document.getElementById('imValue').innerHTML = 
+                `<strong>Indice de Magnin (IM):</strong> ${im.toFixed(1)} mm (PRP: ${prp.toFixed(1)} mm + TM: ${tm.toFixed(1)} mm)`;
+            
+            document.getElementById('bipValue').innerHTML = 
+                `<strong>BIP:</strong> ${bip.toFixed(2)} mm`;
+            
+            const zoneResult = document.getElementById('zoneResult');
+            zoneResult.innerHTML = `<strong>Zone:</strong> ${zoneInfo.zone.charAt(0).toUpperCase() + zoneInfo.zone.slice(1)}`;
+            zoneResult.className = `result-value ${zoneInfo.class}`;
+            
+            // Conclusion automatique
+            let conclusionText = '';
+            if (zoneInfo.zone === 'eutocie') {
+                conclusionText = '✅ Pronostic favorable pour l\'accouchement par voie basse';
+            } else if (zoneInfo.zone === 'incertitude') {
+                conclusionText = '⚠️ Zone d\'incertitude - Surveillance particulière recommandée';
+            } else {
+                conclusionText = '⛔ Zone de dystocie - Risque élevé de difficultés, épreuve du travail avec prudence';
+            }
+            
+            document.getElementById('autoConclusion').innerHTML = 
+                `<strong>Interprétation automatique:</strong> ${conclusionText}`;
+
+            // Afficher la section des commentaires
+            document.getElementById('commentSection').classList.add('show');
+        }
+
+        function printReport() {
+            // Ajouter la date d'impression
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('fr-FR', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('printDate').textContent = `Date d'impression: ${dateStr}`;
+
+            // Sauvegarder les valeurs des textareas pour l'impression
+            const conclusionText = document.getElementById('conclusionMedecin').value;
+            const catText = document.getElementById('cat').value;
+
+            if (conclusionText || catText) {
+                // Créer des éléments temporaires pour l'impression
+                const tempDiv = document.createElement('div');
+                tempDiv.className = 'result-section';
+                tempDiv.style.marginTop = '20px';
+                tempDiv.style.pageBreakInside = 'avoid';
+                
+                if (conclusionText) {
+                    tempDiv.innerHTML += `
+                        <div class="result-value">
+                            <strong>Conclusion du médecin:</strong><br>
+                            <div style="margin-top: 10px; white-space: pre-wrap;">${conclusionText}</div>
+                        </div>
+                    `;
+                }
+                
+                if (catText) {
+                    tempDiv.innerHTML += `
+                        <div class="result-value">
+                            <strong>Conduite à tenir (CAT):</strong><br>
+                            <div style="margin-top: 10px; white-space: pre-wrap;">${catText}</div>
+                        </div>
+                    `;
+                }
+
+                // Ajouter temporairement au document pour l'impression
+                document.getElementById('commentSection').appendChild(tempDiv);
+
+                // Imprimer
+                window.print();
+
+                // Retirer l'élément temporaire après l'impression
+                setTimeout(() => {
+                    tempDiv.remove();
+                }, 100);
+            } else {
+                // Imprimer directement si pas de commentaires
+                window.print();
+            }
+        }
+
+        // Initialiser avec les valeurs de l'image si souhaitées
+        document.getElementById('prp').value = '118.6';
+        document.getElementById('tm').value = '119.7';
+        document.getElementById('bip').value = '88.02';
+    </script>
+</body>
+</html>
